@@ -19600,7 +19600,40 @@ html:has(.game-shell),
   color: var(--color-primary-dusty-rose);
 }
 
+/* Clickable variant: walks to that room (Shift+Click peeks). Reads as inline
+   prose with a dotted underline so it's discoverable as a link, not a chip. */
+.peek-room-link {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-style: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: color 150ms var(--ease-out-soft), text-decoration-color 150ms var(--ease-out-soft);
+}
+
+.peek-room-link:hover {
+  color: var(--text-bright);
+  text-decoration-style: solid;
+}
+
+.peek-room-link:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow:
+    0 0 0 2px rgb(184 216 232 / 58%),
+    0 0 0 4px rgb(216 197 232 / 30%);
+}
+
 .room-panel-nav {
+  position: relative;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -19738,6 +19771,158 @@ html:has(.game-shell),
   filter: grayscale(1) brightness(0.7);
 }
 
+/* First-steps onboarding: live exits breathe soft gold until a new character
+   takes their first step, so the compass reads as controls, not ornament.
+   Soft-gold tokens match the inventory/equip onboarding pulses. */
+.compass-btn-beckon:not(.compass-btn-art) {
+  border-color: var(--color-primary-soft-gold);
+  animation: compass-beckon-box 2s var(--ease-in-out-smooth) infinite;
+}
+
+.compass-btn-beckon .compass-btn-img {
+  animation: compass-beckon-glow 2s var(--ease-in-out-smooth) infinite;
+}
+
+@keyframes compass-beckon-box {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgb(190 168 115 / 55%);
+  }
+  50% {
+    box-shadow: 0 0 14px 3px rgb(190 168 115 / 70%);
+  }
+}
+
+@keyframes compass-beckon-glow {
+  0%, 100% {
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 75%)) drop-shadow(0 0 3px rgb(190 168 115 / 40%));
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 75%)) drop-shadow(0 0 12px rgb(232 210 150 / 95%));
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compass-btn-beckon:not(.compass-btn-art) {
+    animation: none;
+    box-shadow: 0 0 0 2px rgb(190 168 115 / 55%);
+  }
+
+  .compass-btn-beckon .compass-btn-img {
+    animation: none;
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 75%)) drop-shadow(0 0 8px rgb(232 210 150 / 85%));
+  }
+}
+
+/* "Ready to explore?" callout — sits to the left of the compass, pointing at it.
+   The room panel clips overflow, so it stays inside the panel's height. */
+.move-hint {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  right: calc(100% + 14px);
+  width: 272px;
+  padding: 12px 14px 10px;
+  border: 1px solid rgb(190 168 115 / 60%);
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, rgb(40 36 58 / 96%), rgb(24 22 38 / 97%));
+  box-shadow:
+    0 8px 24px rgb(8 10 18 / 55%),
+    0 0 18px rgb(190 168 115 / 22%);
+  color: var(--text-primary);
+  transform: translateY(-50%);
+  animation: move-hint-in 320ms var(--ease-out-soft) both;
+}
+
+/* Arrow pointing right, at the compass. */
+.move-hint::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -7px;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid rgb(190 168 115 / 60%);
+  border-right: 1px solid rgb(190 168 115 / 60%);
+  background: rgb(32 29 48);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.move-hint-title {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--color-primary-soft-gold);
+}
+
+.move-hint-body {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* Phone copy (shorter) — swapped in by the narrow-screen media query. */
+.move-hint-body-short {
+  display: none;
+}
+
+.move-hint-cmd {
+  padding: 1px 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: rgb(14 16 28 / 70%);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.82rem;
+  color: var(--text-bright);
+}
+
+.move-hint-dismiss {
+  display: block;
+  margin: 8px 0 0 auto;
+  padding: 3px 12px;
+  border: 1px solid rgb(190 168 115 / 45%);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-primary-soft-gold);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms var(--ease-out-soft), border-color 150ms var(--ease-out-soft);
+}
+
+.move-hint-dismiss:hover {
+  border-color: var(--color-primary-soft-gold);
+  background: rgb(190 168 115 / 14%);
+}
+
+.move-hint-dismiss:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow:
+    0 0 0 2px rgb(184 216 232 / 58%),
+    0 0 0 4px rgb(216 197 232 / 30%);
+}
+
+@keyframes move-hint-in {
+  from {
+    opacity: 0;
+    transform: translate(-8px, -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .move-hint {
+    animation: none;
+  }
+}
+
 .room-panel-toggle {
   position: absolute;
   top: 4px;
@@ -19809,6 +19994,32 @@ html:has(.game-shell),
   .compass-btn-art::before {
     width: 46px;
     height: 46px;
+  }
+
+  /* The callout can't fit beside a shrunken compass on a phone, so it covers
+     the description column instead (positioned against the panel body). */
+  .room-panel-body {
+    position: relative;
+  }
+
+  .room-panel-nav {
+    position: static;
+  }
+
+  .move-hint {
+    left: 12px;
+    right: calc(184px + 14px + 14px);
+    width: auto;
+    padding: 10px 12px 8px;
+  }
+
+  .move-hint-body-long {
+    display: none;
+  }
+
+  .move-hint-body-short {
+    display: block;
+    font-size: 0.84rem;
   }
 }
 

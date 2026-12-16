@@ -5,6 +5,8 @@ interface RoomExitsCompassProps {
   exits: Array<[string, string]>;
   serverAssets: Record<string, string>;
   onCommand: (cmd: string) => void;
+  /** First-steps cue: make the live exits breathe soft gold so they read as buttons. */
+  beckon?: boolean;
 }
 
 const DIRECTIONS: Array<{ dir: string; cls: string; label: string; asset: string }> = [
@@ -21,9 +23,9 @@ const DIRECTIONS: Array<{ dir: string; cls: string; label: string; asset: string
  * compass_bg backdrop. Each direction button is a custom asset (falling back to
  * a letter): an existing exit is bright + clickable, a missing one is greyed and
  * disabled. Up sits in the NE corner, Down in the SW corner. Click moves;
- * Shift+Click peeks.
+ * Shift+Click peeks. With `beckon`, live exits pulse until the player first moves.
  */
-export function RoomExitsCompass({ exits, serverAssets, onCommand }: RoomExitsCompassProps) {
+export function RoomExitsCompass({ exits, serverAssets, onCommand, beckon = false }: RoomExitsCompassProps) {
   const present = new Set(exits.map(([dir]) => dir));
   const go = (dir: string) => (e: MouseEvent) => onCommand(e.shiftKey ? `look ${dir}` : dir);
   const bg = serverAssets["compass_bg"];
@@ -39,7 +41,7 @@ export function RoomExitsCompass({ exits, serverAssets, onCommand }: RoomExitsCo
             <button
               key={dir}
               type="button"
-              className={`compass-btn ${cls}${art ? " compass-btn-art" : ""}${active ? "" : " compass-btn-off"}`}
+              className={`compass-btn ${cls}${art ? " compass-btn-art" : ""}${active ? (beckon ? " compass-btn-beckon" : "") : " compass-btn-off"}`}
               disabled={!active}
               title={active ? `Go ${dir} (Shift+Click to peek)` : `No ${dir} exit`}
               aria-label={active ? `Go ${dir}` : `No ${dir} exit`}

@@ -38,6 +38,11 @@ interface GameShellProps {
   children?: ReactNode;
   /** Overlay rendered inside the canvas layer (e.g. staff pills near Recall). */
   canvasOverlay?: ReactNode;
+  /** New-player cue: pulse the live compass exits until the first step. */
+  beckonExits?: boolean;
+  /** New-player cue: show the "Ready to explore?" callout beside the compass. */
+  showMoveHint?: boolean;
+  onDismissMoveHint?: () => void;
 }
 
 /** Font-size multiplier so longer room names shrink to fit the sign plaque. */
@@ -77,6 +82,9 @@ export function GameShell({
   audio,
   children,
   canvasOverlay,
+  beckonExits = false,
+  showMoveHint = false,
+  onDismissMoveHint,
 }: GameShellProps) {
   const loggedIn = connected && hasCharacterProfile;
   const [signZoom, setSignZoom] = useState(false);
@@ -377,6 +385,9 @@ export function GameShell({
             serverAssets={serverAssets}
             loggedIn={loggedIn}
             onCommand={onCommand}
+            beckonExits={beckonExits}
+            showMoveHint={showMoveHint}
+            onDismissMoveHint={onDismissMoveHint}
           />
 
           {/* Kiosks (out of combat) / skill bar (in combat). The command input
