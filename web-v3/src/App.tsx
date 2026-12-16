@@ -72,7 +72,7 @@ import { useCommandHistory } from "./hooks/useCommandHistory";
 import { POI_META, useMiniMap } from "./hooks/useMiniMap";
 import type { MapHoverInfo } from "./hooks/useMiniMap";
 import { useQuickbar } from "./hooks/useQuickbar";
-import { useOnboarding } from "./hooks/useOnboarding";
+import { MOVE_HINT_IDLE_MS, MOVE_HINT_MAX_LEVEL, useOnboarding } from "./hooks/useOnboarding";
 import { canvasCallbacks, gameStateRef, pendingCastRef } from "./canvas/GameStateBridge";
 import { deriveQuestTargets } from "./canvas/questTargets";
 import type {
@@ -1129,6 +1129,55 @@ function App() {
   }, [drawerPanel, state.shop?.name, state.room.title, featurePanelFeature]);
 
   const sortedExits = useMemo(() => sortExits(state.room.exits), [state.room.exits]);
+
+  // First-steps onboarding: a new character who hasn't left the room they logged
+  // in to gets glowing compass exits and — after a short idle, or as soon as a
+  // conversation ends — a "Ready to explore?" callout. Both stop for good on the
+  // first room change or when the callout is dismissed.
+  const { markMoveHintDone } = onboarding;
+  const moveHintPending = hasCharacterProfile && !onboarding.flags.moveHintDone;
+  const moveGuideActive =
+    moveHintPending
+    && state.vitals.level !== null
+    && state.vitals.level <= MOVE_HINT_MAX_LEVEL
+    && sortedExits.length > 0;
+
+  // The first room change after login counts as the player's first step.
+  const firstRoomRef = useRef<{ name: string; roomId: string } | null>(null);
+  useEffect(() => {
+    if (!moveHintPending) {
+      firstRoomRef.current = null;
+      return;
+    }
+    const roomId = state.room.id;
+    if (!roomId) return;
+    const seen = firstRoomRef.current;
+    if (!seen || seen.name !== state.character.name) {
+      firstRoomRef.current = { name: state.character.name, roomId };
+    } else if (seen.roomId !== roomId) {
+      markMoveHintDone();
+    }
+  }, [moveHintPending, state.room.id, state.character.name, markMoveHintDone]);
+
+  // Keyed by character name so switching characters never carries a due callout over.
+  const [moveNudgeFor, setMoveNudgeFor] = useState<string | null>(null);
+  const moveNudgeDue = moveNudgeFor === state.character.name;
+  useEffect(() => {
+    if (!moveGuideActive || moveNudgeDue) return;
+    const name = state.character.name;
+    const timer = window.setTimeout(() => setMoveNudgeFor(name), MOVE_HINT_IDLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [moveGuideActive, moveNudgeDue, state.character.name]);
+
+  // Finishing a conversation (e.g. the first NPC's welcome) is the natural
+  // "what now?" moment — surface the callout right away.
+  const [prevDialogueOpen, setPrevDialogueOpen] = useState(dialogueOpen);
+  if (prevDialogueOpen !== dialogueOpen) {
+    setPrevDialogueOpen(dialogueOpen);
+    if (!dialogueOpen && moveGuideActive) setMoveNudgeFor(state.character.name);
+  }
+
+  const showMoveHint = moveGuideActive && moveNudgeDue && !dialogueOpen && !state.vitals.inCombat;
   const questMarkerCount = useMemo(
     () => new Set(
       state.quests.flatMap((q) =>
@@ -1178,6 +1227,9 @@ function App() {
         onOpenPanel={(panel) => openPanel(panel)}
         onOpenTerminal={openTerminal}
         audio={audio}
+        beckonExits={moveGuideActive}
+        showMoveHint={showMoveHint}
+        onDismissMoveHint={markMoveHintDone}
       />
 
       <Drawer
@@ -1944,7 +1996,7 @@ function App() {
             )}
             <p className="room-popout-text">{state.room.description || "No room description available yet."}</p>
             {state.room.peek && state.room.peek.length > 0 && (
-              <p className="room-popout-peek"><PeekSentence peek={state.room.peek} /></p>
+              <p className="room-popout-peek"><PeekSentence peek={state.room.peek} onCommand={sendCommand} /></p>
             )}
             <div className="room-popout-exits">
               {sortedExits.length === 0 ? (

@@ -175,6 +175,8 @@ web-v3/src/
 │   ├── useMudSocket.ts              # WebSocket lifecycle
 │   ├── useCommandHistory.ts         # Command history + tab completion
 │   ├── useMiniMap.ts                # Visited-room graph
+│   ├── useOnboarding.ts             # Per-character first-time hints (inventory, equip,
+│   │                                #   first steps), localStorage persisted
 │   └── useQuickbar.ts              # 9-slot quickbar (localStorage persisted)
 ├── types.ts                         # Shared TypeScript types
 └── styles.css                       # Surreal Gentle Magic design system

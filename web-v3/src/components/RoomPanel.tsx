@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { RoomState } from "../types";
+import { MoveHint } from "./MoveHint";
 import { PeekSentence } from "./PeekSentence";
 import { RoomExitsCompass } from "./RoomExitsCompass";
 
@@ -10,6 +11,11 @@ interface RoomPanelProps {
   serverAssets: Record<string, string>;
   loggedIn: boolean;
   onCommand: (cmd: string) => void;
+  /** New-player cue: pulse the live compass exits (until the first step). */
+  beckonExits?: boolean;
+  /** New-player cue: show the "Ready to explore?" callout beside the compass. */
+  showMoveHint?: boolean;
+  onDismissMoveHint?: () => void;
 }
 
 /**
@@ -17,7 +23,16 @@ interface RoomPanelProps {
  * Left column carries the (scrolling) description; the right column holds the
  * compass exit pad. Fixed height so it doesn't jump between rooms. Collapsible.
  */
-export function RoomPanel({ room, exits, serverAssets, loggedIn, onCommand }: RoomPanelProps) {
+export function RoomPanel({
+  room,
+  exits,
+  serverAssets,
+  loggedIn,
+  onCommand,
+  beckonExits = false,
+  showMoveHint = false,
+  onDismissMoveHint,
+}: RoomPanelProps) {
   const [collapsed, setCollapsed] = useState(false);
 
   if (!loggedIn || room.title === "-") return null;
@@ -37,12 +52,15 @@ export function RoomPanel({ room, exits, serverAssets, loggedIn, onCommand }: Ro
               {room.description || "No room description available yet."}
             </p>
             {room.peek && room.peek.length > 0 && (
-              <p className="room-panel-peek"><PeekSentence peek={room.peek} /></p>
+              <p className="room-panel-peek"><PeekSentence peek={room.peek} onCommand={onCommand} /></p>
             )}
           </div>
 
           <div className="room-panel-nav">
-            <RoomExitsCompass exits={exits} serverAssets={serverAssets} onCommand={onCommand} />
+            {showMoveHint && exits.length > 0 && (
+              <MoveHint exampleDir={exits[0][0]} onDismiss={() => onDismissMoveHint?.()} />
+            )}
+            <RoomExitsCompass exits={exits} serverAssets={serverAssets} onCommand={onCommand} beckon={beckonExits} />
           </div>
         </div>
       )}

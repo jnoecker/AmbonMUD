@@ -5,18 +5,30 @@ import { useCallback, useState } from "react";
 //
 // Schema:
 //   {
-//     "<characterName>": { invHintDone?: true, equipHintDone?: true }
+//     "<characterName>": { invHintDone?: true, equipHintDone?: true, moveHintDone?: true }
 //   }
 //
 // A hint is "done" once the user has taken the triggering action (opened the
-// inventory drawer / equipped the item). We only show hints when the character
-// has at least one equipable-but-unequipped item in inventory.
+// inventory drawer / equipped the item / walked out of the room they logged in
+// to). The inventory hints only show when the character has at least one
+// equipable-but-unequipped item in inventory; the move hint ("first steps") is
+// done on the first room change or when the player dismisses it.
 
 const STORAGE_KEY = "ambonmud_onboarding_v1";
+
+/**
+ * First-steps (move) hint only targets genuinely new characters, so a veteran
+ * opening the client on a fresh browser isn't taught how to walk.
+ */
+export const MOVE_HINT_MAX_LEVEL = 3;
+
+/** How long a new character can stand in their first room before the move callout appears. */
+export const MOVE_HINT_IDLE_MS = 25_000;
 
 export interface OnboardingFlags {
   invHintDone?: boolean;
   equipHintDone?: boolean;
+  moveHintDone?: boolean;
 }
 
 type OnboardingStore = Record<string, OnboardingFlags>;
@@ -48,6 +60,7 @@ export function useOnboarding(characterName: string): {
   flags: OnboardingFlags;
   markInvHintDone: () => void;
   markEquipHintDone: () => void;
+  markMoveHintDone: () => void;
 } {
   const active = characterName.length > 0 && characterName !== "-";
 
@@ -84,6 +97,7 @@ export function useOnboarding(characterName: string): {
 
   const markInvHintDone = useCallback(() => setFlag({ invHintDone: true }), [setFlag]);
   const markEquipHintDone = useCallback(() => setFlag({ equipHintDone: true }), [setFlag]);
+  const markMoveHintDone = useCallback(() => setFlag({ moveHintDone: true }), [setFlag]);
 
-  return { flags, markInvHintDone, markEquipHintDone };
+  return { flags, markInvHintDone, markEquipHintDone, markMoveHintDone };
 }
